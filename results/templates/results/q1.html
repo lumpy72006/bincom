@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Q1: PU Results</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light p-5">
+    <div class="container">
+        <h3 class="mb-4">Question 1: Individual Polling Unit Results</h3>
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <select id="lga" class="form-select" onchange="fetchWards()">
+                    <option value="">Select LGA</option>
+                    {% for lga in lgas %}<option value="{{ lga.lga_id }}">{{ lga.lga_name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <select id="ward" class="form-select" onchange="fetchPUs()" disabled><option value="">Select Ward</option></select>
+            </div>
+            <div class="col-md-4">
+                <select id="pu" class="form-select" onchange="fetchResults()" disabled><option value="">Select Polling Unit</option></select>
+            </div>
+        </div>
+
+        <div id="emptyState" class="alert alert-secondary d-none">
+            No result has been announced yet for this polling unit.
+        </div>
+
+        <table class="table table-bordered bg-white d-none" id="resultTable">
+            <thead class="table-dark"><tr><th>Party</th><th>Score</th></tr></thead>
+            <tbody id="resultBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        async function fetchWards() {
+            const lgaId = document.getElementById('lga').value;
+            const wardSelect = document.getElementById('ward');
+            wardSelect.innerHTML = '<option value="">Select Ward</option>';
+            document.getElementById('pu').innerHTML = '<option value="">Select Polling Unit</option>';
+            document.getElementById('pu').disabled = true;
+            hideResults();
+            if(!lgaId) return;
+            const res = await fetch(`/api/wards/${lgaId}/`);
+            const data = await res.json();
+            // Use each ward's real uniqueid as the option value -- the
+            // "local" ward_id is not reliable (it's duplicated/zeroed for
+            // several LGAs in this dataset), so we can't use it to tell
+            // wards apart.
+            data.forEach(w => wardSelect.innerHTML += `<option value="${w.uniqueid}">${w.ward_name}</option>`);
+            wardSelect.disabled = false;
+        }
+
+        async function fetchPUs() {
+            const wardUniqueId = document.getElementById('ward').value;
+            const puSelect = document.getElementById('pu');
+
+            puSelect.innerHTML = '<option value="">Select Polling Unit</option>';
+            hideResults();
+
+            if(!wardUniqueId) return;
+
+            const res = await fetch(`/api/pus/${wardUniqueId}/`);
+            const data = await res.json();
+
+            data.forEach(p => {
+                const base = p.polling_unit_name || 'PU ' + p.uniqueid;
+                const label = (p.polling_unit_number ? `${base} — ${p.polling_unit_number}` : base)
+                    + (p.has_results ? '' : ' (no result yet)');
+                const opt = new Option(label, p.uniqueid);
+                if (!p.has_results) opt.style.color = '#999';
+                puSelect.add(opt);
+            });
+
+            puSelect.disabled = false;
+        }
+
+        async function fetchResults() {
+            const puId = document.getElementById('pu').value;
+            hideResults();
+            if(!puId) return;
+
+            const res = await fetch(`/api/results/${puId}/`);
+            const data = await res.json();
+
+            if (!data.has_results) {
+                document.getElementById('emptyState').classList.remove('d-none');
+                return;
+            }
+
+            const tbody = document.getElementById('resultBody');
+            tbody.innerHTML = '';
+            data.results.forEach(r => tbody.innerHTML += `<tr><td>${r.party_abbreviation}</td><td>${r.party_score}</td></tr>`);
+            document.getElementById('resultTable').classList.remove('d-none');
+        }
+
+        function hideResults() {
+            document.getElementById('resultTable').classList.add('d-none');
+            document.getElementById('emptyState').classList.add('d-none');
+        }
+    </script>
+</body>
+</html>

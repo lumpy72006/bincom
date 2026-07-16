@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Q2: LGA Summed Results</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light p-5">
+    <div class="container">
+        <h3 class="mb-4">Question 2: Summed Total for Local Government</h3>
+        <select id="lga" class="form-select w-50 mb-4" onchange="fetchLGASum()">
+            <option value="">Select LGA to View Totals</option>
+            {% for lga in lgas %}<option value="{{ lga.lga_id }}">{{ lga.lga_name }}</option>{% endfor %}
+        </select>
+        
+        <table class="table table-bordered bg-white d-none" id="resultTable">
+            <thead class="table-primary"><tr><th>Party</th><th>Total Summed Score</th></tr></thead>
+            <tbody id="resultBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        async function fetchLGASum() {
+            const lgaId = document.getElementById('lga').value;
+            if(!lgaId) return;
+            const res = await fetch(`/api/lga-sum/${lgaId}/`);
+            const data = await res.json();
+            const tbody = document.getElementById('resultBody');
+            tbody.innerHTML = '';
+            data.forEach(r => tbody.innerHTML += `<tr><td class="fw-bold">${r.party_abbreviation}</td><td>${r.total}</td></tr>`);
+            document.getElementById('resultTable').classList.remove('d-none');
+        }
+    </script>
+</body>
+</html>
