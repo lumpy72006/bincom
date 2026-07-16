@@ -32,9 +32,8 @@ SECRET_KEY = os.environ.get(
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = [h for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h]
-if DEBUG:
-    ALLOWED_HOSTS += ['localhost', '127.0.0.1']
+# Allow your Pxxl domain and local environments
+ALLOWED_HOSTS = ['.pxxl.run', 'localhost', '127.0.0.1', '*']
 
 
 # Application definition
